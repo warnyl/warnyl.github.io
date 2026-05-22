@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Games Bragging Rights World Championship</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg-page: #f5f5f4;
+    --bg-card: #ffffff;
+    --bg-secondary: #f5f5f4;
+    --border: rgba(0,0,0,0.1);
+    --border-med: rgba(0,0,0,0.18);
+    --text-primary: #1a1a1a;
+    --text-secondary: #6b7280;
+    --text-tertiary: #9ca3af;
+    --radius-md: 8px;
+    --radius-lg: 12px;
+    --success-bg: #f0fdf4; --success-text: #166534;
+    --danger-bg: #fef2f2;  --danger-text: #991b1b;
+    --warn-bg: #fffbeb;    --warn-text: #92400e;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg-page: #1a1a1a;
+      --bg-card: #242424;
+      --bg-secondary: #2a2a2a;
+      --border: rgba(255,255,255,0.1);
+      --border-med: rgba(255,255,255,0.18);
+      --text-primary: #f0f0f0;
+      --text-secondary: #9ca3af;
+      --text-tertiary: #6b7280;
+      --success-bg: #052e16; --success-text: #86efac;
+      --danger-bg: #450a0a;  --danger-text: #fca5a5;
+      --warn-bg: #422006;    --warn-text: #fcd34d;
+    }
+  }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg-page); color: var(--text-primary); min-height: 100vh; }
+  .app { max-width: 820px; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+  .header { text-align: center; margin-bottom: 1.5rem; }
+  .header h1 { font-size: 22px; font-weight: 600; letter-spacing: -0.3px; }
+  .header .channel { font-size: 12px; color: var(--text-tertiary); margin-top: 3px; font-family: monospace; }
+  .date-tabs { display: flex; gap: 5px; justify-content: center; margin-bottom: 1.25rem; flex-wrap: wrap; }
+  .date-tab { padding: 4px 12px; border-radius: 20px; border: 0.5px solid var(--border-med); background: var(--bg-card); font-size: 12px; color: var(--text-secondary); cursor: pointer; transition: all 0.12s; }
+  .date-tab.active { background: var(--text-primary); color: var(--bg-card); border-color: var(--text-primary); }
+  .card { background: var(--bg-card); border: 0.5px solid var(--border); border-radius: var(--radius-lg); padding: 1.25rem; margin-bottom: 1rem; }
+  .card-title { font-size: 10px; text-transform: uppercase; letter-spacing: 1.2px; color: var(--text-tertiary); margin-bottom: 12px; font-weight: 500; }
+  .sync-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .btn { height: 34px; padding: 0 14px; border-radius: var(--radius-md); border: 0.5px solid var(--border-med); background: var(--bg-card); color: var(--text-primary); font-size: 13px; cursor: pointer; font-family: inherit; transition: all 0.12s; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
+  .btn:hover { background: var(--bg-secondary); }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn.slack { background: #4A154B; color: #fff; border-color: #4A154B; font-weight: 500; }
+  .btn.slack:hover { background: #3a1039; }
+  .btn.slack:disabled { background: #888; border-color: #888; }
+  .btn.primary { background: var(--text-primary); color: var(--bg-card); border-color: var(--text-primary); }
+  .btn.primary:hover { opacity: 0.85; }
+  .spinner { width: 13px; height: 13px; border: 2px solid rgba(255,255,255,0.3); border-top-color: #fff; border-radius: 50%; animation: spin 0.7s linear infinite; flex-shrink: 0; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .status-bar { flex: 1; min-width: 180px; font-size: 12px; color: var(--text-secondary); }
+  .status-bar.ok  { color: var(--success-text); }
+  .status-bar.err { color: var(--danger-text); }
+  .divider { display: flex; align-items: center; gap: 10px; margin: 12px 0; }
+  .divider-line { flex: 1; height: 0.5px; background: var(--border); }
+  .divider-text { font-size: 11px; color: var(--text-tertiary); }
+  .paste-area { width: 100%; min-height: 70px; border: 0.5px solid var(--border-med); border-radius: var(--radius-md); padding: 10px 12px; font-size: 12px; font-family: monospace; color: var(--text-primary); background: var(--bg-secondary); resize: vertical; line-height: 1.5; }
+  .paste-area:focus { outline: none; border-color: var(--text-secondary); }
+  .manual-row { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+  .text-input { height: 34px; border: 0.5px solid var(--border-med); border-radius: var(--radius-md); padding: 0 10px; font-size: 13px; background: var(--bg-secondary); color: var(--text-primary); font-family: inherit; }
+  .text-input:focus { outline: none; border-color: var(--text-secondary); }
+  .parse-msg { margin-top: 8px; padding: 6px 10px; border-radius: var(--radius-md); font-size: 12px; display: none; }
+  .parse-msg.ok   { background: var(--success-bg); color: var(--success-text); }
+  .parse-msg.err  { background: var(--danger-bg);  color: var(--danger-text); }
+  .parse-msg.warn { background: var(--warn-bg);    color: var(--warn-text); }
+  .tabs { display: flex; border-bottom: 0.5px solid var(--border); margin-bottom: 1rem; }
+  .tab { padding: 7px 14px; font-size: 12px; color: var(--text-secondary); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -0.5px; transition: all 0.12s; }
+  .tab.active { color: var(--text-primary); border-bottom-color: var(--text-primary); font-weight: 500; }
+  .stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 1rem; }
+  .stat-card { background: var(--bg-secondary); border-radius: var(--radius-md); padding: 10px 12px; text-align: center; }
+  .stat-num { font-size: 20px; font-weight: 600; }
+  .stat-lbl { font-size: 11px; color: var(--text-tertiary); margin-top: 2px; }
+  .lb-header { display: grid; grid-template-columns: 28px 1fr 72px 72px 72px 76px 76px; gap: 6px; padding: 0 6px 8px; font-size: 10px; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: 0.8px; border-bottom: 0.5px solid var(--border); }
+  .lb-row { display: grid; grid-template-columns: 28px 1fr 72px 72px 72px 76px 76px; gap: 6px; padding: 9px 6px; border-bottom: 0.5px solid var(--border); align-items: center; }
+  .lb-row:last-child { border-bottom: none; }
+  .lb-row:hover { background: var(--bg-secondary); border-radius: 6px; }
+  .rank { font-size: 14px; font-weight: 700; color: var(--text-tertiary); text-align: center; }
+  .rank.r1 { color: #BA7517; } .rank.r2 { color: #5F5E5A; } .rank.r3 { color: #993C1D; }
+  .avatar { width: 26px; height: 26px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; flex-shrink: 0; }
+  .user-cell { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .username { font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .games-ct { font-size: 10px; color: var(--text-tertiary); }
+  .score-cell { text-align: center; font-size: 13px; font-weight: 500; }
+  .score-dot { color: var(--border-med); font-size: 18px; text-align: center; }
+  .total-cell { text-align: center; }
+  .total-pts { font-size: 14px; font-weight: 700; }
+  .total-sub { font-size: 10px; color: var(--text-tertiary); }
+  .entry-list { display: flex; flex-direction: column; gap: 5px; max-height: 360px; overflow-y: auto; }
+  .entry-row { display: flex; justify-content: space-between; align-items: center; padding: 7px 10px; border: 0.5px solid var(--border); border-radius: var(--radius-md); }
+  .entry-left { display: flex; align-items: center; gap: 8px; min-width: 0; flex-wrap: wrap; }
+  .badge { font-size: 10px; font-weight: 600; padding: 2px 8px; border-radius: 10px; white-space: nowrap; flex-shrink: 0; }
+  .entry-user { font-size: 12px; font-weight: 500; }
+  .entry-detail { font-size: 11px; color: var(--text-tertiary); }
+  .del-btn { background: none; border: none; cursor: pointer; color: var(--text-tertiary); font-size: 16px; padding: 2px 5px; border-radius: 4px; flex-shrink: 0; line-height: 1; }
+  .del-btn:hover { background: var(--danger-bg); color: var(--danger-text); }
+  .empty { text-align: center; padding: 2.5rem; color: var(--text-tertiary); font-size: 13px; }
+  .source-tag { font-size: 10px; padding: 1px 6px; border-radius: 8px; font-weight: 500; flex-shrink: 0; }
+  .src-slack  { background: #f5eff5; color: #4A154B; }
+  .src-manual { background: var(--bg-secondary); color: var(--text-tertiary); }
+  @media (max-width: 600px) {
+    .lb-header, .lb-row { grid-template-columns: 24px 1fr 56px 56px 56px 60px 60px; font-size: 11px; gap: 4px; }
+    .stat-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <h1>🏆 Games Bragging Rights World Championship</h1>
+    <div class="channel">#gamesbraggingrightsworldchampionship</div>
+  </div>
+
+  <div class="date-tabs" id="date-tabs"></div>
+
+  <div class="card">
+    <div class="card-title">Sync from Slack</div>
+    <div class="sync-row">
+      <button class="btn slack" id="sync-btn" onclick="syncFromSlack()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22.08 9C21.62 7.3 20.6 5.8 19.22 4.72A9.09 9.09 0 0 0 12.08 3a9 9 0 0 0-9 8.77 9 9 0 0 0 6 8.74V22l4-4-4-4v2.45A7 7 0 0 1 5.08 12a7 7 0 0 1 7-6.92 7.15 7.15 0 0 1 5.58 2.36A6.93 6.93 0 0 1 19.08 12H21a9 9 0 0 0-1.65-4.65"/><circle cx="12" cy="12" r="1"/></svg>
+        Sync today's scores
+      </button>
+      <button class="btn" onclick="clearDay()" style="font-size:12px;">Clear today</button>
+      <div class="status-bar" id="status-bar">Ready to sync</div>
+    </div>
+    <div class="divider">
+      <div class="divider-line"></div>
+      <div class="divider-text">or add manually</div>
+      <div class="divider-line"></div>
+    </div>
+    <textarea class="paste-area" id="paste-area" placeholder="Paste a game share result here..."></textarea>
+    <div class="manual-row">
+      <input type="text" class="text-input" id="uname" placeholder="@username" style="width:140px">
+      <button class="btn primary" onclick="submitManual()">Add score</button>
+    </div>
+    <div class="parse-msg" id="parse-msg"></div>
+  </div>
+
+  <div class="card">
+    <div class="tabs">
+      <div class="tab active" onclick="switchTab('lb',this)">Leaderboard</div>
+      <div class="tab" onclick="switchTab('entries',this)">All entries</div>
+    </div>
+    <div id="pane-lb">
+      <div class="stat-grid" id="stat-grid"></div>
+      <div class="lb-header">
+        <div></div><div>Player</div>
+        <div style="text-align:center">Geogrid</div>
+        <div style="text-align:center">Worldle</div>
+        <div style="text-align:center">Countryle</div>
+        <div style="text-align:center">TimeGuessr</div>
+        <div style="text-align:center">Total</div>
+      </div>
+      <div id="lb-body"></div>
+    </div>
+    <div id="pane-entries" style="display:none">
+      <div class="entry-list" id="entry-list"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── CONFIG ─────────────────────────────────────────────────────────────────
+const ANTHROPIC_API_KEY = 'YOUR_API_KEY_HERE'; // 🔑 Replace before deploying
+const CHANNEL_ID        = 'C0ATJ7QFVGT';
+const STORAGE_KEY       = 'gbr_v3';
+
+// ── CONSTANTS ──────────────────────────────────────────────────────────────
+const GAME_META = {
+  geogrid:    { label:'Geogrid',    bg:'#E6F1FB', color:'#0C447C' },
+  worldle:    { label:'Worldle',    bg:'#EAF3DE', color:'#27500A' },
+  countryle:  { label:'Countryle',  bg:'#FAEEDA', color:'#633806' },
+  timeguessr: { label:'TimeGuessr', bg:'#EEEDFE', color:'#3C3489' },
+};
+const AVATAR_COLORS = ['#B5D4F4','#C0DD97','#FAC775','#CECBF6','#F5C4B3','#9FE1CB','#D3D1C7','#F4C0D1'];
+
+// ── STATE ──────────────────────────────────────────────────────────────────
+let db = {};
+let currentDate = todayKey();
+
+// ── UTILS ──────────────────────────────────────────────────────────────────
+function todayKey() { return new Date().toISOString().slice(0,10); }
+function fmtDate(k) { return new Date(k+'T12:00:00').toLocaleDateString('en-CA',{weekday:'short',month:'short',day:'numeric'}); }
+// MDT = UTC-6. Adjust if your team is in a different timezone.
+function dayStart(k) { return Math.floor(new Date(k+'T00:00:00-06:00').getTime()/1000); }
+function dayEnd(k)   { return Math.floor(new Date(k+'T23:59:59-06:00').getTime()/1000); }
+function loadDb() { try { db = JSON.parse(localStorage.getItem(STORAGE_KEY)||'{}'); } catch { db={}; } }
+function saveDb() { localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); }
+function getDay(k) { if(!db[k]) db[k]={entries:[]}; return db[k]; }
+function avatarColor(n) { let h=0; for(let c of n) h=(h*31+c.charCodeAt(0))%AVATAR_COLORS.length; return AVATAR_COLORS[h]; }
+function initials(n)    { return n.replace(/^@/,'').slice(0,2).toUpperCase(); }
+
+// ── PARSERS ────────────────────────────────────────────────────────────────
+function parseGeogrid(text) {
+  if(!text.includes('geogridgame.com') && !text.match(/#geogridgame/i)) return null;
+  const scoreMatch = text.match(/Score:\s*([\d.]+)/);
+  const rankMatch  = text.match(/Rank:\s*([\d,]+)\/([\d,]+)/);
+  if(!scoreMatch) return null;
+  const score = parseFloat(scoreMatch[1]);
+  const rank  = rankMatch ? parseInt(rankMatch[1].replace(/,/g,'')) : null;
+  const total = rankMatch ? parseInt(rankMatch[2].replace(/,/g,'')) : null;
+  const gridEmojis = text.match(/[🟩💎🦄🔱🔷⬜❌]/gu) || [];
+  const good = gridEmojis.filter(e=>e!=='❌').length;
+  let pts;
+  if(rank && total) {
+    pts = Math.round((1 - (rank-1)/total) * 100);
+  } else {
+    pts = Math.max(0, Math.round(100 - (score/300)*90));
+  }
+  return { game:'geogrid', rawScore:`${score} (${good}/${gridEmojis.length||9})`, points:pts,
+    detail:`Score ${score} | Rank ${rank?rank.toLocaleString():'?'}/${total?total.toLocaleString():'?'} → ${pts} pts` };
+}
+
+function parseWorldle(text) {
+  const m = text.match(/#Worldle\s+#?\d+[^\d]*(\d+|X)\/6/i);
+  if(!m) return null;
+  const g = m[1]==='X' ? null : parseInt(m[1]);
+  const pts = g ? ([null,100,83,67,50,33,17][g]||0) : 0;
+  return { game:'worldle', rawScore:`${m[1]}/6`, points:pts, detail:`${m[1]}/6 guesses → ${pts} pts` };
+}
+
+function parseCountryle(text) {
+  if(!text.match(/countryle/i)) return null;
+  const m = text.match(/[Gg]uessed\s+in\s+(\d+)\s+tr/i);
+  if(!m) return null;
+  const g = parseInt(m[1]);
+  const map = {1:100,2:90,3:80,4:68,5:55,6:43,7:32,8:22,9:13,10:6};
+  const pts = map[g] || Math.max(0, Math.round(100 - g*9));
+  return { game:'countryle', rawScore:`${g} tries`, points:pts, detail:`${g} tries → ${pts} pts` };
+}
+
+function parseTimeguessr(text) {
+  if(!text.match(/timeguessr/i)) return null;
+  const m = text.match(/([\d,]+)\s*\/\s*(50[,.]?000|100[,.]?000)/i);
+  if(!m) return null;
+  const raw  = parseInt(m[1].replace(/,/g,''));
+  const maxV = parseInt(m[2].replace(/[,.]/g,''));
+  const pts  = Math.round((raw/maxV)*100);
+  return { game:'timeguessr', rawScore:`${raw.toLocaleString()}/${maxV/1000}k`, points:pts,
+    detail:`${raw.toLocaleString()}/${maxV.toLocaleString()} → ${pts} pts` };
+}
+
+function parseMessage(text) {
+  return parseGeogrid(text) || parseWorldle(text) || parseCountryle(text) || parseTimeguessr(text);
+}
+
+// ── SLACK SYNC ─────────────────────────────────────────────────────────────
+async function syncFromSlack() {
+  const btn = document.getElementById('sync-btn');
+  const bar = document.getElementById('status-bar');
+  btn.disabled = true;
+  btn.innerHTML = `<div class="spinner"></div> Syncing…`;
+  bar.className = 'status-bar';
+  bar.textContent = 'Reading channel…';
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': ANTHROPIC_API_KEY,
+        'anthropic-version': '2023-06-01',
+        'anthropic-beta': 'mcp-client-2025-04-04'
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: `You are a Slack message reader. Call the slack_read_channel tool with channel_id="${CHANNEL_ID}", oldest="${dayStart(currentDate)}", latest="${dayEnd(currentDate)}", limit=100. Return ONLY a raw JSON array (no markdown, no fences) of objects shaped {user: string, text: string} — one per message containing a game share from Geogrid, Worldle, Countryle, or TimeGuessr. Use the author's display_name or real_name as the user value. If no matching messages exist, return [].`,
+        messages: [{ role:'user', content:'Sync today\'s game scores from Slack.' }],
+        mcp_servers: [{ type:'url', url:'https://mcp.slack.com/mcp', name:'slack' }]
+      })
+    });
+
+    if (!res.ok) throw new Error(`API error ${res.status}`);
+    const data = await res.json();
+    const textOut = (data.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('');
+    let messages = [];
+    try {
+      const m = textOut.match(/\[[\s\S]*\]/);
+      if(m) messages = JSON.parse(m[0]);
+    } catch(e) { throw new Error('Could not parse API response'); }
+
+    const day = getDay(currentDate);
+    let added=0, dupes=0;
+    for(const msg of messages) {
+      const parsed = parseMessage(msg.text||'');
+      if(!parsed) continue;
+      const user = (msg.user||'unknown').toLowerCase().replace(/\s+/g,'.');
+      if(day.entries.find(e=>e.user===user&&e.game===parsed.game)) { dupes++; continue; }
+      day.entries.push({user, ...parsed, source:'slack', ts:Date.now()});
+      added++;
+    }
+    saveDb();
+    bar.className = 'status-bar ok';
+    bar.textContent = added > 0
+      ? `✓ Imported ${added} score${added!==1?'s':''}${dupes?' ('+dupes+' already existed)':''}`
+      : messages.length > 0 ? 'All scores already imported' : 'No game scores found for today';
+    render();
+
+  } catch(err) {
+    bar.className = 'status-bar err';
+    bar.textContent = '✗ ' + err.message;
+  }
+
+  btn.disabled = false;
+  btn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22.08 9C21.62 7.3 20.6 5.8 19.22 4.72A9.09 9.09 0 0 0 12.08 3a9 9 0 0 0-9 8.77 9 9 0 0 0 6 8.74V22l4-4-4-4v2.45A7 7 0 0 1 5.08 12a7 7 0 0 1 7-6.92 7.15 7.15 0 0 1 5.58 2.36A6.93 6.93 0 0 1 19.08 12H21a9 9 0 0 0-1.65-4.65"/><circle cx="12" cy="12" r="1"/></svg> Sync today's scores`;
+}
+
+// ── MANUAL ENTRY ───────────────────────────────────────────────────────────
+function submitManual() {
+  const text = document.getElementById('paste-area').value;
+  const user = document.getElementById('uname').value.trim().replace(/^@/,'').toLowerCase();
+  if(!user)       { showMsg('err','Enter a username first.'); return; }
+  if(!text.trim()){ showMsg('err','Paste a game result first.'); return; }
+  const parsed = parseMessage(text);
+  if(!parsed) { showMsg('err','Could not recognise this format. Supported: Geogrid, Worldle (#Worldle …), Countryle, TimeGuessr.'); return; }
+  const day = getDay(currentDate);
+  if(day.entries.find(e=>e.user===user&&e.game===parsed.game)) {
+    showMsg('warn',`@${user} already has a ${GAME_META[parsed.game].label} score today.`); return;
+  }
+  day.entries.push({user, ...parsed, source:'manual', ts:Date.now()});
+  saveDb();
+  showMsg('ok',`Added ${GAME_META[parsed.game].label} for @${user}: ${parsed.detail}`);
+  document.getElementById('paste-area').value='';
+  render();
+}
+
+function showMsg(type, text) {
+  const el = document.getElementById('parse-msg');
+  el.className='parse-msg '+type; el.textContent=text; el.style.display='block';
+}
+
+function clearDay() {
+  if(!confirm(`Clear all scores for ${currentDate===todayKey()?'today':currentDate}?`)) return;
+  db[currentDate]={entries:[]}; saveDb();
+  document.getElementById('status-bar').className='status-bar';
+  document.getElementById('status-bar').textContent='Cleared — ready to sync';
+  render();
+}
+
+// ── RENDER ─────────────────────────────────────────────────────────────────
+function buildLb() {
+  const players={};
+  getDay(currentDate).entries.forEach(e=>{
+    if(!players[e.user]) players[e.user]={user:e.user,scores:{},total:0,count:0};
+    players[e.user].scores[e.game]={pts:e.points,raw:e.rawScore};
+    players[e.user].total+=e.points;
+    players[e.user].count++;
+  });
+  return Object.values(players).sort((a,b)=>b.total-a.total||b.count-a.count);
+}
+
+function render() {
+  const lb  = buildLb();
+  const day = getDay(currentDate);
+  const players = new Set(day.entries.map(e=>e.user)).size;
+  const games   = new Set(day.entries.map(e=>e.game)).size;
+  const top     = lb.length ? lb[0].total : 0;
+
+  document.getElementById('stat-grid').innerHTML = `
+    <div class="stat-card"><div class="stat-num">${players}</div><div class="stat-lbl">Players</div></div>
+    <div class="stat-card"><div class="stat-num">${day.entries.length}</div><div class="stat-lbl">Entries</div></div>
+    <div class="stat-card"><div class="stat-num">${games}</div><div class="stat-lbl">Games active</div></div>
+    <div class="stat-card"><div class="stat-num">${top}</div><div class="stat-lbl">Top score</div></div>`;
+
+  const ranks=['🥇','🥈','🥉'];
+  const rCls=['r1','r2','r3'];
+  document.getElementById('lb-body').innerHTML = lb.length ? lb.map((p,i)=>{
+    const sc = g => p.scores[g]
+      ? `<div class="score-cell">${p.scores[g].pts}<span style="font-size:10px;color:var(--text-tertiary)"> pts</span></div>`
+      : `<div class="score-dot">·</div>`;
+    const col = avatarColor(p.user);
+    return `<div class="lb-row">
+      <div class="rank ${rCls[i]||''}">${i<3?ranks[i]:i+1}</div>
+      <div class="user-cell">
+        <div class="avatar" style="background:${col};color:#111">${initials(p.user)}</div>
+        <div><div class="username">@${p.user}</div><div class="games-ct">${p.count}/4 games</div></div>
+      </div>
+      ${sc('geogrid')}${sc('worldle')}${sc('countryle')}${sc('timeguessr')}
+      <div class="total-cell"><div class="total-pts">${p.total}</div><div class="total-sub">/ ${p.count*100} max</div></div>
+    </div>`;
+  }).join('') : `<div class="empty">No scores yet — click "Sync today's scores" above</div>`;
+
+  const entries = day.entries;
+  document.getElementById('entry-list').innerHTML = entries.length ? [...entries].reverse().map((e,ri)=>{
+    const m=GAME_META[e.game];
+    const realIdx=entries.length-1-ri;
+    const col=avatarColor(e.user);
+    return `<div class="entry-row">
+      <div class="entry-left">
+        <div class="avatar" style="background:${col};color:#111;width:22px;height:22px;font-size:9px">${initials(e.user)}</div>
+        <span class="badge" style="background:${m.bg};color:${m.color}">${m.label}</span>
+        <span class="entry-user">@${e.user}</span>
+        <span class="entry-detail">· ${e.rawScore}</span>
+        <span class="source-tag ${e.source==='slack'?'src-slack':'src-manual'}">${e.source==='slack'?'Slack':'Manual'}</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
+        <span style="font-size:12px;color:var(--text-secondary)">${e.points} pts</span>
+        <button class="del-btn" onclick="deleteEntry(${realIdx})">×</button>
+      </div>
+    </div>`;
+  }).join('') : `<div class="empty">No entries yet.</div>`;
+}
+
+function deleteEntry(idx) { getDay(currentDate).entries.splice(idx,1); saveDb(); render(); }
+
+// ── NAVIGATION ─────────────────────────────────────────────────────────────
+function initDates() {
+  const el=document.getElementById('date-tabs');
+  el.innerHTML='';
+  for(let i=4;i>=0;i--){
+    const d=new Date(); d.setDate(d.getDate()-i);
+    const k=d.toISOString().slice(0,10);
+    const t=document.createElement('div');
+    t.className='date-tab'+(k===currentDate?' active':'');
+    t.textContent=k===todayKey()?'Today':fmtDate(k);
+    t.onclick=()=>{ currentDate=k; document.querySelectorAll('.date-tab').forEach(x=>x.classList.remove('active')); t.classList.add('active'); render(); };
+    el.appendChild(t);
+  }
+}
+
+function switchTab(tab, el) {
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active')); el.classList.add('active');
+  document.getElementById('pane-lb').style.display     = tab==='lb'?'block':'none';
+  document.getElementById('pane-entries').style.display= tab==='entries'?'block':'none';
+}
+
+// ── INIT ───────────────────────────────────────────────────────────────────
+loadDb(); initDates(); render();
+</script>
+</body>
+</html>
